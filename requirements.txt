@@ -1,0 +1,24 @@
+# Backend
+fastapi==0.141.1
+uvicorn==0.52.4
+
+# Database
+SQLAlchemy==2.0.52
+psycopg2==2.9.12
+
+# Data validation and configuration
+pydantic==2.13.4
+pydantic-settings==2.15.0
+email-validator==2.3.0
+python-dotenv==1.2.3
+
+# Authentication and security
+python-jose[cryptography]==3.5.0
+python-multipart==0.0.32
+passlib==1.7.4
+bcrypt==4.0.1
+cryptography==50.0.0
+
+# Frontend
+requests==2.34.2
+pyperclip==1.11.0

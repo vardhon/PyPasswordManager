@@ -1,10 +1,8 @@
 # Python
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
+*.py[cod]
 
-# Virtual Environment
+# Virtual environments
 venv/
 .venv/
 
@@ -12,13 +10,15 @@ venv/
 .idea/
 .vscode/
 
-# Password Vault
-data/vault.dat
-data/master.key
-
 # OS
 .DS_Store
 Thumbs.db
 
-#others
-temp.py
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Legacy local password storage
+vault.dat
+master.key
