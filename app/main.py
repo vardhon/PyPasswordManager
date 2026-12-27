@@ -8,13 +8,15 @@ models.Base.metadata.create_all(bind=engine)
 app = FastAPI()
 
 
+
 origins = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
     "http://localhost:3000",
     "http://127.0.0.1:3000",
-    "https://ais-dev-axpfz63y7273xsasi7bcja-39296350931.asia-southeast1.run.app"
+    "https://pypasswordmanager.pages.dev"
 ]
+
 
 
 app.add_middleware(
