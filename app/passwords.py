@@ -19,16 +19,31 @@ def get_pass(db: Session = Depends(get_db), current_user: models.users = Depends
     password = db.query(models.passwords).filter(models.passwords.user_id == current_user.id).filter((models.passwords.title.contains(search)) | (models.passwords.website_url.contains(search))).all()
     return password
 
+# @router.get("/{id}", response_model=schemas.GetPassResponseOne)
+# def get_pass(pass_table: schemas.GetPassRequest, id: int, db: Session = Depends(get_db), current_user: models.users = Depends(oauth2.get_current_user)):
+#     passwords = db.query(models.passwords).filter(models.passwords.user_id == current_user.id, models.passwords.id == id).first()
+#     if not passwords:
+#         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Password with id: {id} not found")
+#     try:
+#         passwords.password = utils.decrypt(pass_table.master_password, current_user.encryption_salt, passwords.password)
+#     except InvalidToken:
+#         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Incorrect master password")
+#     return passwords
+
+
 @router.get("/{id}", response_model=schemas.GetPassResponseOne)
-def get_pass(pass_table: schemas.GetPassRequest, id: int, db: Session = Depends(get_db), current_user: models.users = Depends(oauth2.get_current_user)):
+@router.post("/{id}/decrypt", response_model=schemas.GetPassResponseOne)
+def decrypt_pass(pass_table: schemas.GetPassRequest, id: int, db: Session = Depends(get_db), current_user: models.users = Depends(oauth2.get_current_user)):
     passwords = db.query(models.passwords).filter(models.passwords.user_id == current_user.id, models.passwords.id == id).first()
     if not passwords:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Password with id: {id} not found")
     try:
-        passwords.password = utils.decrypt(pass_table.master_password, current_user.encryption_salt, passwords.password)
+        decrypted_password = utils.decrypt(pass_table.master_password, current_user.encryption_salt, passwords.password)
     except InvalidToken:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Incorrect master password")
-    return passwords
+    response = schemas.GetPassResponseOne.model_validate(passwords, from_attributes=True)
+    return response.model_copy(update={"password": decrypted_password})
+
 
 @router.post("/")
 def post_pass(pass_table: schemas.Passwords, db: Session = Depends(get_db), current_user: models.users = Depends(oauth2.get_current_user)):
