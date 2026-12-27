@@ -1,0 +1,6 @@
+{
+  "name": "PyPasswordManager",
+  "description": "A clean, minimalist web frontend for PyPasswordManager with JWT authentication, master-password decryption, and a Web Crypto password generator.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
