@@ -381,11 +381,12 @@ export const api = {
   /**
    * Startup health check: GET /
    */
-  healthCheck(signal?: AbortSignal): Promise<HealthResponse> {
+  healthCheck(signal?: AbortSignal, timeoutMs = 20_000): Promise<HealthResponse> {
     return request<HealthResponse>('/', {
       method: 'GET',
       context: 'health',
       signal,
+      timeoutMs,
     });
   },
 

@@ -93,6 +93,9 @@ export function AuthScreen() {
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (serverStatus !== 'ready' || isSubmitting) {
+        return;
+    }
     setFormError(null);
     clearAuthNotice();
 
@@ -342,7 +345,7 @@ export function AuthScreen() {
 
               <button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || serverStatus !== 'ready'}
                 className="mt-2 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#4c6ef5] px-4 text-sm font-medium text-white transition-colors hover:bg-[#3b5bdb] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4c6ef5] focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#5b7cfa] dark:hover:bg-[#4c6ef5] dark:focus-visible:ring-offset-[#13161d]"
               >
                 {isSubmitting && (

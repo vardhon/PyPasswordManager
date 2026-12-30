@@ -11,6 +11,9 @@ export const INACTIVITY_TIMEOUT_OPTIONS = [
 
 const DEFAULT_INACTIVITY_TIMEOUT_MS = 10 * 60 * 1000;
 const WAKING_DELAY_MS = 2800;
+const HEALTH_RETRY_DELAY_MS = 5000;
+const HEALTH_MAX_WAIT_MS = 120_000;
+const HEALTH_REQUEST_TIMEOUT_MS = 20_000;
 
 interface AuthContextValue {
   /** JWT access token held strictly in application memory */
@@ -62,42 +65,83 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const checkServerHealth = useCallback(async () => {
-    if (healthAbortRef.current) {
-      healthAbortRef.current.abort();
+  healthAbortRef.current?.abort();
+  clearHealthTimers();
+
+  const controller = new AbortController();
+  healthAbortRef.current = controller;
+
+  const deadline = Date.now() + HEALTH_MAX_WAIT_MS;
+
+  setServerStatus('checking');
+  setServerError(null);
+
+  wakingTimerRef.current = window.setTimeout(() => {
+    if (!controller.signal.aborted) {
+      setServerStatus('waking');
     }
-    clearHealthTimers();
+  }, WAKING_DELAY_MS);
 
-    const controller = new AbortController();
-    healthAbortRef.current = controller;
-
-    setServerStatus('checking');
-    setServerError(null);
-
-    // If Render cold-start takes longer than ~2.8s, inform the user clearly
-    wakingTimerRef.current = window.setTimeout(() => {
-      setServerStatus((current) => (current === 'checking' ? 'waking' : current));
-    }, WAKING_DELAY_MS);
-
+  while (!controller.signal.aborted && Date.now() < deadline) {
     try {
-      await api.healthCheck(controller.signal);
+      const remaining = deadline - Date.now();
+
+      await api.healthCheck(
+        controller.signal,
+        Math.min(HEALTH_REQUEST_TIMEOUT_MS, remaining)
+      );
+
+      if (controller.signal.aborted) return;
+
       clearHealthTimers();
       setServerStatus('ready');
       setServerError(null);
+      return;
+
     } catch (err) {
-      clearHealthTimers();
-      if (err instanceof ApiError && err.kind === 'aborted') {
+      if (controller.signal.aborted) return;
+
+      const retryable =
+        err instanceof ApiError &&
+        (
+          err.kind === 'network' ||
+          err.kind === 'timeout' ||
+          [502, 503, 504].includes(err.status)
+        );
+
+      if (!retryable) {
+        clearHealthTimers();
+        setServerStatus('unreachable');
+        setServerError(
+          err instanceof Error ? err.message : 'Connection failed.'
+        );
         return;
       }
-      setServerStatus('unreachable');
-      setServerError(
-        err instanceof Error
-          ? err.message
-          : 'Unable to reach the PyPasswordManager server.'
+
+      clearHealthTimers();
+      setServerStatus('waking');
+
+      const delay = Math.min(
+        HEALTH_RETRY_DELAY_MS,
+        Math.max(0, deadline - Date.now())
+      );
+
+      await new Promise<void>(resolve =>
+        window.setTimeout(resolve, delay)
       );
     }
-  }, [clearHealthTimers]);
+  }
 
-  // Run a single startup health check (no continuous background pinging)
+  if (controller.signal.aborted) return;
+
+  clearHealthTimers();
+  setServerStatus('unreachable');
+  setServerError(
+    'The server is taking longer than expected to start. Please try again.'
+  );
+}, [clearHealthTimers]);
+
+  // Run startup health checks with bounded retries
   useEffect(() => {
     void checkServerHealth();
     return () => {

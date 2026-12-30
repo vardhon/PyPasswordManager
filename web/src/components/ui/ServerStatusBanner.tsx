@@ -28,7 +28,7 @@ export function ServerStatusBanner({ status, error, onRetry }: ServerStatusBanne
           </p>
           <p className="mt-0.5 text-xs leading-relaxed text-[#5c6577] dark:text-[#9aa3b2]">
             {status === 'waking'
-              ? 'The Render backend sleeps after inactivity and can take up to a minute to start.'
+              ? 'The server may be waking up from inactivity. We are automatically retrying the connection. This can take up to two minutes.'
               : 'Checking backend availability.'}
           </p>
         </div>
